@@ -1,0 +1,14 @@
+= Benchmarks
+
+Run the benchmark from an installed checkout:
+
+[source,shell]
+....
+redoubtdb-bench --rows 10000 --lookups 1000 --output benchmark-results/latest.json
+....
+
+The insert measurement uses one transaction and configurable SQL batches. Lookup latency uses the unique B+ tree index on `name` and includes parsing, planning, index traversal, MVCC visibility, execution, and Python API result construction. The recovery test launches a child process that commits rows and exits through `os._exit` without closing the database. The parent measures WAL replay and verifies every row.
+
+Use an empty `--data-dir` on the same filesystem being compared. Run several trials, pin CPU frequency when possible, and report the median. Do not compare these embedded-process numbers directly with a remote production database benchmark.
+
+`RESULTS.adoc` records one checked-in smoke baseline and links its raw JSON output.

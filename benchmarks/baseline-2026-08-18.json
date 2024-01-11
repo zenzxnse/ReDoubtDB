@@ -1,0 +1,39 @@
+{
+  "checkpoint": {
+    "checkpoint_lsn": 10003,
+    "replay_lsn": 10002,
+    "seconds": 0.046595956,
+    "segments_pruned": 0
+  },
+  "configuration": {
+    "insert_batch_size": 250,
+    "lookups": 1000,
+    "rows": 10000
+  },
+  "crash_recovery": {
+    "rows": 2500,
+    "seconds": 0.042669844,
+    "wal_bytes": 345698,
+    "wal_mib_per_second": 7.726377059944438
+  },
+  "metadata": {
+    "cpu_count": 9,
+    "generated_at": "2026-08-18T03:32:00.933276+00:00",
+    "implementation": "CPython",
+    "machine": "x86_64",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.39",
+    "python": "3.12.13",
+    "seed": 7432
+  },
+  "secondary_index_lookup": {
+    "maximum_ms": 1.575522,
+    "p50_ms": 0.512222,
+    "p95_ms": 0.622506,
+    "p99_ms": 0.79341,
+    "samples": 1000
+  },
+  "sequential_insert": {
+    "rows_per_second": 19853.297630751138,
+    "seconds": 0.50369466
+  }
+}

@@ -1,0 +1,33 @@
+= Baseline results
+
+This baseline was generated on 2026-08-18 with CPython 3.12.13 on Linux x86_64. The reported environment exposed 9 CPUs. It is a smoke baseline for regression detection, not a cross-database comparison.
+
+[cols="2,1"]
+|===
+|Measurement |Result
+
+|Sequential inserts, 10,000 rows in one transaction
+|19,853 rows/s
+
+|Unique secondary-index lookup p50, 1,000 samples
+|0.512 ms
+
+|Unique secondary-index lookup p95
+|0.623 ms
+
+|Unique secondary-index lookup p99
+|0.793 ms
+
+|Checkpoint after the workload
+|46.6 ms
+
+|Unclean recovery, 2,500 rows and 345,698 WAL bytes
+|42.7 ms
+
+|Recovery throughput for that WAL
+|7.73 MiB/s
+|===
+
+Inserts used SQL batches of 250 inside one transaction. Lookup latency includes parsing, planning, a unique B+ tree secondary-index traversal, LSM primary-row resolution, MVCC validation, projection, and result construction. The recovery process exited without database cleanup, then a new process replayed the committed WAL and verified all rows.
+
+The raw output is in `baseline-2026-08-18.json`. The WAL is intentionally much smaller than 1 GiB, so this baseline does not claim a 1 GiB recovery time.
