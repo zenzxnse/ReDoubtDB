@@ -1,0 +1,16 @@
+= ADR 0005: Length-prefixed JSON over TCP
+
+Status:: Accepted
+Date:: 2026-08-18
+
+== Context
+
+A line protocol makes multiline SQL and structured errors awkward. A PostgreSQL-compatible wire protocol would distract from the storage and execution work.
+
+== Decision
+
+Use a four-byte network-order length followed by a UTF-8 JSON object. Requests identify a protocol version and carry SQL plus optional positional parameters. Responses carry result sets, affected row counts, plans, transaction state, or structured errors. Cap frames before allocation.
+
+== Consequences
+
+The protocol is easy to inspect, fuzz, and implement in another language. It is not compatible with existing database drivers. Protocol versioning allows later binary row batches without silently changing version 1.

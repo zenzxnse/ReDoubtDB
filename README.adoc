@@ -1,0 +1,63 @@
+= RedoubtDB
+:toc: preamble
+:toclevels: 2
+
+RedoubtDB is a small SQL database server written from scratch in Python. It is not a SQLite wrapper and it is not presented as production software. The point is to make the database machinery visible and testable.
+
+The write path is:
+
+....
+TCP client -> parser -> AST -> planner -> executor -> transaction manager -> WAL -> LSM store -> disk
+....
+
+Secondary indexes use a page manager, an LRU buffer pool, and persistent B+ trees. Reads use MVCC snapshots. Recovery replays committed logical WAL records. Serializable transactions use strict, coarse-grained two-phase locking.
+
+== Try it
+
+[source,shell]
+....
+python -m venv .venv
+. .venv/bin/activate
+pip install -e .
+redoubtdb-server --data-dir ./data
+....
+
+In another terminal:
+
+[source,shell]
+....
+redoubtdb -c "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, age INTEGER);"
+redoubtdb -c "INSERT INTO users VALUES (1, 'Ada', 37), (2, 'Linus', 24);"
+redoubtdb -c "CREATE INDEX age_idx ON users(age);"
+redoubtdb -c "SELECT name FROM users WHERE age > 25;"
+redoubtdb -c "EXPLAIN SELECT name FROM users WHERE age > 25;"
+....
+
+The shell also accepts SQL interactively. `\plan` toggles automatic plan output and `\quit` exits.
+
+== Implemented
+
+* Custom lexer, recursive-descent SQL parser, typed AST, cost-aware planner, and volcano-style operators
+* Sequential scans, primary-key lookups, B+ tree index scans, filters, projections, scalar aggregates, sorting, limits, hash joins, and nested-loop joins
+* `CREATE TABLE`, `CREATE INDEX`, `INSERT`, `SELECT`, `UPDATE`, `DELETE`, `EXPLAIN`, `ANALYZE`, transaction control, and checkpoints
+* LSM memtable, immutable SSTables, Bloom filters, tiered compaction, and atomic manifests
+* Fixed-size pages with checksums, a double-write journal, an LRU buffer pool, and persistent B+ trees
+* Checksummed segmented WAL, torn-tail handling, committed-transaction replay, and checkpoints
+* MVCC snapshots, read committed, repeatable read, serializable isolation, row locks, table locks, timeouts, and deadlock detection
+* Length-prefixed JSON TCP protocol, concurrent asyncio server, Python client, CLI, tests, and reproducible benchmarks
+
+== Scope
+
+The SQL grammar is intentionally compact. There is one database per data directory, every table needs a single `INTEGER` or `TEXT` primary key, DDL is autocommitted, and query execution is single-node. Aggregates do not yet support `GROUP BY`. Secondary indexes retain historical keys and validate candidates against the visible row version. `VACUUM` and online index construction are future work. The wire protocol has no authentication or TLS, so the server binds to loopback by default and should not be exposed directly to an untrusted network.
+
+Architecture decisions live in `docs/adr`. The broader component guide is in `docs/architecture.adoc`.
+
+== Verify
+
+[source,shell]
+....
+python -m unittest discover -s tests -v
+python -m redoubtdb.benchmark --rows 10000 --output benchmark-results/latest.json
+....
+
+Benchmark output includes host and Python metadata. Numbers are generated, not copied into this README.

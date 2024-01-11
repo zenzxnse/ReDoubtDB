@@ -1,0 +1,18 @@
+= ADR 0002: Immutable commit-timestamp MVCC with logical recovery
+
+Status:: Accepted
+Date:: 2026-08-18
+
+== Context
+
+Readers should not block ordinary writers, recovery must ignore uncommitted work, and replay should be idempotent.
+
+== Decision
+
+Transactions stage private writes. Commit allocates a timestamp, writes all logical mutations and a commit marker to the checksummed WAL, forces the log, then publishes immutable versions. A snapshot reads the newest version whose commit timestamp is at most the snapshot timestamp.
+
+Recovery buffers mutations by transaction id and applies only groups followed by a valid commit marker. Version keys include commit timestamps, so a replay of an already-flushed mutation overwrites the same LSM key.
+
+== Consequences
+
+Read committed and repeatable read need no shared row locks. Write conflicts are detected at commit. Recovery is understandable and testable, but a large transaction is retained in recovery memory until its commit record appears.

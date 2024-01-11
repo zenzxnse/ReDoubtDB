@@ -1,0 +1,16 @@
+= ADR 0004: MVCC plus strict locking for serializable isolation
+
+Status:: Accepted
+Date:: 2026-08-18
+
+== Context
+
+Implementing serializable snapshot isolation with predicate dependency tracking would add a large correctness surface. The project still needs clear isolation behavior, write locks, timeouts, and deadlock handling.
+
+== Decision
+
+Use statement snapshots for read committed and a transaction snapshot for repeatable read. Hold intent-exclusive table locks and exclusive row locks for every writer. For serializable transactions, acquire shared table locks for reads and exclusive table locks for writes, and retain all locks until commit or rollback. Detect cycles in the wait-for graph before sleeping.
+
+== Consequences
+
+Serializable behavior is conservative and prevents phantoms. It also limits concurrent writers and can reject lock upgrades. The simpler policy makes guarantees auditable and leaves predicate locking as an explicit future optimization.

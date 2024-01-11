@@ -1,0 +1,34 @@
+= Architecture
+:toc:
+
+== Request path
+
+The server gives each TCP connection a session. A request frame contains SQL and optional positional parameters. The parser emits typed statement and expression nodes. The planner binds names against the catalog, estimates cardinality from stored statistics, and emits physical plan nodes. The executor pulls rows through iterator operators and sends a structured result back to the client.
+
+DDL executes outside user transactions. DML uses the connection's transaction or a short autocommit transaction.
+
+== Storage path
+
+The primary store is an LSM tree. A row version key contains the table id, encoded primary key, and an inverted commit timestamp. Newer versions sort before older versions for the same row. A lookup selects the first committed version that is not newer than its snapshot. A delete is an immutable tombstone version.
+
+The mutable memtable flushes to checksummed SSTables. SSTables have an in-memory sparse key directory and persisted Bloom filter metadata. Tiered compaction merges exact duplicate keys and leaves MVCC history intact.
+
+Secondary indexes map an encoded indexed value and primary key to that primary key. Their B+ trees use fixed-size checksummed pages through an LRU buffer pool. Historical entries are append-only. Every index candidate is resolved through the primary store and the original predicate is evaluated again.
+
+== Durability path
+
+A transaction keeps private writes until commit. Commit assigns a monotonically increasing timestamp, appends logical row records followed by a commit record, and forces the WAL before publishing versions to the memtable. Recovery groups records by transaction id and replays only transactions with a valid commit record.
+
+The WAL is segmented and each record has a length and CRC. An incomplete or invalid final record is treated as a torn tail. A checkpoint flushes the LSM tree and buffer pool before publishing its replay LSN. Reapplying records is idempotent because the commit timestamp is part of every version key.
+
+Page writes use a one-page double-write journal. A complete journal frame is copied back to the page file when a database opens after an interrupted write.
+
+== Concurrency
+
+MVCC provides non-blocking committed reads. `READ COMMITTED` chooses a snapshot for each statement. `REPEATABLE READ` keeps the begin snapshot. `SERIALIZABLE` adds strict table-level two-phase locking, which prevents phantoms at the cost of concurrency. Every writer holds an intent-exclusive table lock and an exclusive row lock until completion. The lock manager maintains a wait-for graph and aborts a requester when it detects a cycle.
+
+Commit validates that a row has not changed since the transaction first staged its write. Unique index keys are locked and checked against the latest committed snapshot.
+
+== C++ integration seam
+
+`StorageEngine` is the boundary between transactional row operations and physical persistence. A future native backend needs point reads by snapshot, ordered table scans, committed version writes, secondary index candidate scans, flush, checkpoint, and close operations. The SQL, planner, protocol, and transaction layers do not depend on SSTable or page layouts.

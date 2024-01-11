@@ -1,0 +1,18 @@
+= ADR 0003: Page-backed append-only secondary indexes
+
+Status:: Accepted
+Date:: 2026-08-18
+
+== Context
+
+The project needs a page manager, buffer pool, B+ tree implementation, historical MVCC reads, and indexes that can be rebuilt from primary data.
+
+== Decision
+
+Use one persistent B+ tree per secondary index. A key combines the indexed scalar and primary key. Index entries are append-only and may outlive the row version that created them. An index scan treats entries as candidates, resolves each primary key through MVCC, removes duplicates, and evaluates the predicate again.
+
+Pages are fixed-size and checksummed. The buffer pool uses pin counts and LRU eviction. A double-write journal protects individual page replacement. Unique constraints are checked against visible primary rows while holding an index-key lock.
+
+== Consequences
+
+Snapshot reads remain correct without storing full version chains in the index. Updates are cheap and crash recovery can repeat insertion. Historical entries increase index size, so a later vacuum operation should rebuild indexes after the oldest useful snapshot advances.

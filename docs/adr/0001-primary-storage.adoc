@@ -1,0 +1,18 @@
+= ADR 0001: Use an LSM tree for primary row versions
+
+Status:: Accepted
+Date:: 2026-08-18
+
+== Context
+
+The project needs a real persistence layer, crash replay, and a clean future boundary for a native C++ storage engine. The primary workload is append-heavy because MVCC creates immutable committed versions.
+
+== Decision
+
+Store primary row versions in a log-structured merge tree. Keys contain table id, primary key, and inverted commit timestamp. Keep new writes in an ordered memtable, flush immutable SSTables, reject corrupted records with CRC checks, and compact SSTables by generation.
+
+The WAL remains a separate sequential durability log. It is not another LSM level.
+
+== Consequences
+
+Point visibility checks and table scans are natural because versions of one row are adjacent. Write amplification moves to background-style compaction. Range queries on non-primary columns need secondary indexes. Old MVCC versions remain until a future garbage collector can prove that no snapshot needs them.
