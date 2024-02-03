@@ -50,3 +50,12 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 include = ["src"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"
+
+[tool.coverage.run]
+branch = true
+source = ["redoubtdb"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 80
