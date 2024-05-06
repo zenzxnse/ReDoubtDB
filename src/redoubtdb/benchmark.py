@@ -20,6 +20,11 @@ from redoubtdb.database import Database
 from redoubtdb.util import atomic_write_json
 
 
+def validate_configuration(row_count: int, lookup_count: int, batch_size: int) -> None:
+    if row_count <= 0 or lookup_count <= 0 or batch_size <= 0:
+        raise ValueError("rows, lookups, and batch size must be positive")
+
+
 def percentile(values: list[float], quantile: float) -> float:
     if not values:
         return 0.0
@@ -100,6 +105,7 @@ def run_benchmark(
     batch_size: int,
     seed: int,
 ) -> dict[str, Any]:
+    validate_configuration(row_count, lookup_count, batch_size)
     random_generator = random.Random(seed)
     main_directory = data_directory / "main"
     database = Database(main_directory)
@@ -178,8 +184,10 @@ def build_argument_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     arguments = build_argument_parser().parse_args()
-    if arguments.rows <= 0 or arguments.lookups <= 0 or arguments.batch_size <= 0:
-        raise SystemExit("rows, lookups, and batch size must be positive")
+    try:
+        validate_configuration(arguments.rows, arguments.lookups, arguments.batch_size)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
     if arguments.crash_writer is not None:
         _crash_writer(arguments.crash_writer, arguments.rows)
     temporary: Path | None = None

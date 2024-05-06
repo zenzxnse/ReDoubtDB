@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from redoubtdb.benchmark import percentile
+from redoubtdb.benchmark import percentile, validate_configuration
 
 
 class PercentileTests(unittest.TestCase):
@@ -18,6 +18,17 @@ class PercentileTests(unittest.TestCase):
         values = [2.0, 4.0, 8.0]
         self.assertEqual(percentile(values, -1.0), 2.0)
         self.assertEqual(percentile(values, 2.0), 8.0)
+
+
+class ConfigurationTests(unittest.TestCase):
+    def test_positive_configuration_is_valid(self) -> None:
+        validate_configuration(100, 10, 25)
+
+    def test_non_positive_values_are_rejected(self) -> None:
+        for configuration in [(0, 10, 5), (10, 0, 5), (10, 5, 0), (-1, 5, 5)]:
+            with self.subTest(configuration=configuration):
+                with self.assertRaisesRegex(ValueError, "must be positive"):
+                    validate_configuration(*configuration)
 
 
 if __name__ == "__main__":
