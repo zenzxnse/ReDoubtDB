@@ -30,6 +30,10 @@ class ConfigurationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "must be positive"):
                     validate_configuration(*configuration)
 
+    def test_negative_warmup_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "warmup lookups"):
+            validate_configuration(100, 10, 25, -1)
+
 
 if __name__ == "__main__":
     unittest.main()

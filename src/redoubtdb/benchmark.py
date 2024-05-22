@@ -20,9 +20,16 @@ from redoubtdb.database import Database
 from redoubtdb.util import atomic_write_json
 
 
-def validate_configuration(row_count: int, lookup_count: int, batch_size: int) -> None:
+def validate_configuration(
+    row_count: int,
+    lookup_count: int,
+    batch_size: int,
+    warmup_lookups: int = 0,
+) -> None:
     if row_count <= 0 or lookup_count <= 0 or batch_size <= 0:
         raise ValueError("rows, lookups, and batch size must be positive")
+    if warmup_lookups < 0:
+        raise ValueError("warmup lookups must not be negative")
 
 
 def percentile(values: list[float], quantile: float) -> float:
@@ -104,8 +111,9 @@ def run_benchmark(
     lookup_count: int,
     batch_size: int,
     seed: int,
+    warmup_lookups: int = 100,
 ) -> dict[str, Any]:
-    validate_configuration(row_count, lookup_count, batch_size)
+    validate_configuration(row_count, lookup_count, batch_size, warmup_lookups)
     random_generator = random.Random(seed)
     main_directory = data_directory / "main"
     database = Database(main_directory)
@@ -116,6 +124,13 @@ def run_benchmark(
     database.execute("CREATE INDEX age_idx ON bench_users(age)")
     database.execute("CREATE UNIQUE INDEX name_idx ON bench_users(name)")
     database.execute("ANALYZE bench_users")
+    warmup_keys = [random_generator.randrange(row_count) for _ in range(warmup_lookups)]
+    with database.session() as session:
+        for key in warmup_keys:
+            session.execute(
+                "SELECT age FROM bench_users WHERE name = ?",
+                [f"user-{key}"],
+            )
     keys = [random_generator.randrange(row_count) for _ in range(lookup_count)]
     latencies_ms: list[float] = []
     with database.session() as session:
@@ -148,6 +163,7 @@ def run_benchmark(
         "configuration": {
             "rows": row_count,
             "lookups": lookup_count,
+            "warmup_lookups": warmup_lookups,
             "insert_batch_size": batch_size,
         },
         "sequential_insert": {
@@ -173,6 +189,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="redoubtdb-bench")
     parser.add_argument("--rows", type=int, default=10000)
     parser.add_argument("--lookups", type=int, default=1000)
+    parser.add_argument("--warmup-lookups", type=int, default=100)
     parser.add_argument("--batch-size", type=int, default=250)
     parser.add_argument("--seed", type=int, default=7432)
     parser.add_argument("--data-dir", type=Path)
@@ -185,7 +202,12 @@ def build_argument_parser() -> argparse.ArgumentParser:
 def main() -> None:
     arguments = build_argument_parser().parse_args()
     try:
-        validate_configuration(arguments.rows, arguments.lookups, arguments.batch_size)
+        validate_configuration(
+            arguments.rows,
+            arguments.lookups,
+            arguments.batch_size,
+            arguments.warmup_lookups,
+        )
     except ValueError as error:
         raise SystemExit(str(error)) from error
     if arguments.crash_writer is not None:
@@ -206,6 +228,7 @@ def main() -> None:
             arguments.lookups,
             arguments.batch_size,
             arguments.seed,
+            arguments.warmup_lookups,
         )
         if arguments.output is not None:
             atomic_write_json(arguments.output, result)
