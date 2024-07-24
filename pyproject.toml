@@ -24,6 +24,7 @@ classifiers = [
 redoubtdb = "redoubtdb.cli:main"
 redoubtdb-server = "redoubtdb.server:main"
 redoubtdb-bench = "redoubtdb.benchmark:main"
+redoubtdb-bench-compare = "redoubtdb.benchmark_compare:main"
 
 [project.optional-dependencies]
 dev = [
