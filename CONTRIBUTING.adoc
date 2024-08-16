@@ -1,0 +1,26 @@
+= Contributing to RedoubtDB
+
+RedoubtDB uses Python 3.11 or newer and has no runtime dependencies. Create an isolated environment and install the project with its development tools:
+
+[source,shell]
+....
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -e '.[dev]'
+....
+
+Run the complete local verification sequence before submitting a change:
+
+[source,shell]
+....
+python -m unittest discover -s tests -v
+ruff check src tests
+pyright
+python -m build
+....
+
+Tests should use temporary directories and deterministic inputs. A storage-format change needs a reopen or recovery test. A transaction change needs a test involving at least two sessions. A planner change should assert both query results and the relevant `EXPLAIN` operator.
+
+Benchmark changes must preserve raw JSON output, document workload configuration, and avoid comparing results from different machines as though they were equivalent. Functional tests take priority over benchmark improvements.
+
+Keep commits focused and describe the behavior being changed. Do not commit generated database directories, local benchmark output, virtual environments, or build artifacts.
