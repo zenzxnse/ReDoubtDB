@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from redoubtdb.errors import BindError, SQLSyntaxError
+from redoubtdb.errors import BindError, RedoubtError, SQLSyntaxError
 from redoubtdb.execution.expressions import evaluate, predicate_matches
 from redoubtdb.sql.ast import (
     BinaryOp,
@@ -102,6 +102,22 @@ class ExpressionTests(unittest.TestCase):
         self.assertEqual(evaluate(expression, {}, [5]), 7)
         with self.assertRaises(BindError):
             evaluate(expression, {}, [])
+
+    def test_scalar_functions_and_null_propagation(self) -> None:
+        statement = parse_sql(
+            "SELECT coalesce(NULL, 'fallback'), upper('Ada'), length('λx'), abs(-7)"
+        )[0]
+        values = [evaluate(item.expression, {}) for item in statement.items]
+        self.assertEqual(values, ["fallback", "ADA", 2, 7])
+        null_expression = parse_sql("SELECT lower(NULL)")[0].items[0].expression
+        self.assertIsNone(evaluate(null_expression, {}))
+
+    def test_division_and_modulo_by_zero_are_rejected(self) -> None:
+        for sql in ["SELECT 10 / 0", "SELECT 10 % 0"]:
+            with self.subTest(sql=sql):
+                expression = parse_sql(sql)[0].items[0].expression
+                with self.assertRaisesRegex(RedoubtError, "division by zero"):
+                    evaluate(expression, {})
 
 
 if __name__ == "__main__":
