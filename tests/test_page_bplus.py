@@ -95,6 +95,20 @@ class BPlusTreeTests(unittest.TestCase):
             self.assertEqual(len(list(tree.items())), 1)
             tree.close()
 
+    def test_empty_tree_and_range_boundaries(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            tree = BPlusTree(Path(directory) / "index.pages")
+            self.assertIsNone(tree.get(self.key(1)))
+            self.assertEqual(list(tree.items()), [])
+            for number in range(10):
+                tree.insert(self.key(number), str(number).encode())
+            self.assertEqual(
+                [key for key, _ in tree.range(self.key(3), self.key(7))],
+                [self.key(number) for number in range(3, 7)],
+            )
+            self.assertEqual(list(tree.range(self.key(7), self.key(3))), [])
+            tree.close()
+
 
 if __name__ == "__main__":
     unittest.main()
