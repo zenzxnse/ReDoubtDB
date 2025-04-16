@@ -9,6 +9,7 @@ from redoubtdb import Database
 from redoubtdb.errors import (
     ConstraintViolation,
     DeadlockDetected,
+    LockTimeout,
     SerializationFailure,
     TransactionError,
 )
@@ -112,6 +113,16 @@ class TransactionTests(unittest.TestCase):
 
 
 class LockManagerTests(unittest.TestCase):
+    def test_incompatible_lock_times_out_and_clears_waiter(self) -> None:
+        manager = LockManager(default_timeout=0.01)
+        manager.acquire(1, "row:1", LockMode.EXCLUSIVE)
+        with self.assertRaises(LockTimeout):
+            manager.acquire(2, "row:1", LockMode.SHARED)
+        self.assertEqual(manager.snapshot()["waiting"], {})
+        manager.release_all(1)
+        manager.acquire(2, "row:1", LockMode.SHARED)
+        manager.release_all(2)
+
     def test_deadlock_cycle_is_detected(self) -> None:
         manager = LockManager(default_timeout=1.0)
         manager.acquire(1, "a", LockMode.EXCLUSIVE)
