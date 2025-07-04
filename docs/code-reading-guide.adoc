@@ -1,0 +1,25 @@
+= Code-reading guide
+
+The shortest useful path through RedoubtDB follows one statement from the public API to storage. Begin in `database.py`: `Database` owns shared services and `Session` coordinates parsing, planning, execution, and transaction state.
+
+== Query path
+
+. `sql/lexer.py` converts source text into located tokens.
+. `sql/parser.py` builds the typed nodes in `sql/ast.py`.
+. `planner/planner.py` binds names, consults catalog statistics, and selects physical nodes from `planner/nodes.py`.
+. `execution/executor.py` constructs the pull-based operators in `execution/operators.py`.
+. Operators evaluate scalars through `execution/expressions.py` and request visible rows from storage.
+
+Trace `SELECT name FROM users WHERE age > 25` first. Compare its sequential plan with the plan after `CREATE INDEX age_idx ON users(age)` and `ANALYZE users`.
+
+== Write and recovery path
+
+Next trace an explicit `INSERT` transaction. `txn/manager.py` owns snapshots and private writes. At commit, `storage/engine.py` appends logical mutations and a commit record through `storage/wal.py`, forces the WAL, then publishes timestamped versions to `storage/lsm.py`.
+
+On reopen, the engine replays only committed WAL groups. Read `tests/test_recovery.py` alongside this path; the test intentionally exits without cleanup and verifies both recovered rows and the secondary index.
+
+== Secondary indexes
+
+Read `storage/page.py`, then `storage/buffer.py`, and finally `storage/bplus.py`. This order separates page durability, caching, and tree algorithms. Secondary index hits are candidates: the engine resolves the primary row at the reader's snapshot and rechecks the predicate, which prevents historical index entries from violating MVCC visibility.
+
+Use focused test modules while reading. A test expresses the invariant more compactly than the implementation and provides a safe place to experiment.
