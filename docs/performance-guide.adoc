@@ -1,0 +1,22 @@
+= Performance guide
+
+RedoubtDB's benchmark is intended for regression detection, not leaderboard claims. Preserve the raw JSON from every run and compare only equivalent configurations on the same host and Python version.
+
+== Measurements
+
+Sequential insert throughput includes SQL construction, parsing, planning, private transaction writes, WAL commit, and publication to the memtable. It uses configurable batches inside one transaction.
+
+Secondary-index latency includes the full embedded API path. Untimed warm-up requests populate normal interpreter and filesystem state before p50, p95, p99, and maximum latency are measured.
+
+Checkpoint time covers the storage checkpoint call. Crash recovery uses a child process that commits and exits via `os._exit`; the parent times database reopen and verifies the recovered row count. Recovery throughput describes the generated WAL size, not a projected one-gigabyte workload.
+
+== Experimental discipline
+
+* Change one workload or implementation variable at a time.
+* Run at least five trials and compare medians.
+* Record row count, lookup count, warm-ups, batch size, seed, Python version, and hardware.
+* Avoid other CPU- or storage-heavy work during measurement.
+* Treat changes smaller than normal run-to-run variance as inconclusive.
+* Investigate correctness before accepting any performance improvement.
+
+Use `redoubtdb-bench-compare` to normalize metric direction: higher throughput is better, while lower latency is better. A threshold failure is a signal to investigate, not proof of a regression; noisy hosts and workload mismatches must be ruled out first.
