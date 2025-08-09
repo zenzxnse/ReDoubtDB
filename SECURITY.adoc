@@ -1,0 +1,17 @@
+= Security policy
+
+== Supported versions
+
+RedoubtDB is an educational alpha project. Security fixes are made on the current main branch; there is no long-term support release.
+
+== Deployment model
+
+The server has no authentication, authorization, or TLS. It binds to loopback by default and must not be exposed directly to an untrusted network. If it is used outside a local development environment, place it behind an authenticated encrypted proxy and restrict filesystem access to its data directory.
+
+SQL parameters are represented separately by the protocol and should be preferred for values. This does not make the database suitable for processing hostile workloads: statement complexity, connection counts, transaction duration, and disk use are not governed by a production resource-control system.
+
+Database files, WAL segments, manifests, and page files may contain complete user data. Protect backups and benchmark data with the same controls as the live data directory.
+
+== Reporting an issue
+
+Do not publish exploit details before maintainers have had a reasonable opportunity to respond. Include the affected revision, Python version, minimal reproduction, security impact, and whether the issue requires network or local filesystem access. Avoid attaching database files containing real personal or confidential data.
