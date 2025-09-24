@@ -1,0 +1,18 @@
+= Changelog
+
+This project follows semantic versioning once a stable public format or protocol is declared. During the `0.x` series, storage and protocol formats may change between minor releases.
+
+== Unreleased
+
+=== Added
+
+* CI verification across Python 3.11, 3.12, and 3.13
+* Reproducible development dependencies and branch-coverage configuration
+* Untimed lookup warm-ups in the benchmark workload
+* Benchmark comparison command with JSON output and regression thresholds
+* Focused tests for benchmark statistics, protocol framing, expressions, B+ tree boundaries, storage encoding, atomic persistence, catalog validation, and lock cleanup
+* Contributor, code-reading, performance, and security documentation
+
+== 0.1.0 - 2026-08-18
+
+Initial educational database release with a custom SQL pipeline, LSM primary storage, page-backed B+ tree secondary indexes, MVCC transactions, checksummed WAL recovery, an asynchronous TCP server, client, CLI, tests, and a reproducible benchmark baseline.
