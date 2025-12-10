@@ -5,14 +5,13 @@ from __future__ import annotations
 import bisect
 import struct
 import threading
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator
 
 from redoubtdb.errors import CorruptionError, StorageError
 from redoubtdb.storage.buffer import BufferPool
 from redoubtdb.storage.page import PAGE_PAYLOAD_SIZE, PageManager, PageType
-
 
 LEAF_HEADER = struct.Struct(">QH")
 LEAF_ENTRY = struct.Struct(">HI")

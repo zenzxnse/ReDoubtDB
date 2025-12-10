@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+
 from redoubtdb.catalog import IndexSchema, TableSchema
 from redoubtdb.sql.ast import Expression, OrderItem, SelectItem
 

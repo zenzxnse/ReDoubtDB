@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import threading
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from redoubtdb.errors import TransactionError
 from redoubtdb.txn.locks import LockManager, LockMode
 
 
-class IsolationLevel(str, Enum):
+class IsolationLevel(StrEnum):
     READ_COMMITTED = "READ COMMITTED"
     REPEATABLE_READ = "REPEATABLE READ"
     SERIALIZABLE = "SERIALIZABLE"
@@ -30,7 +30,7 @@ class IsolationLevel(str, Enum):
             ) from error
 
 
-class TransactionState(str, Enum):
+class TransactionState(StrEnum):
     ACTIVE = "ACTIVE"
     COMMITTED = "COMMITTED"
     ABORTED = "ABORTED"

@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import logging
 import signal
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +18,6 @@ from redoubtdb.protocol import (
     receive_frame_async,
     send_frame_async,
 )
-
 
 LOGGER = logging.getLogger("redoubtdb.server")
 
@@ -101,10 +101,8 @@ class DatabaseServer:
             finally:
                 await asyncio.to_thread(session.close)
                 writer.close()
-                try:
+                with suppress(ConnectionError, asyncio.CancelledError):
                     await writer.wait_closed()
-                except (ConnectionError, asyncio.CancelledError):
-                    pass
                 self._writers.discard(writer)
                 if task is not None:
                     self._client_tasks.discard(task)
@@ -173,17 +171,13 @@ async def run_server(arguments: argparse.Namespace) -> None:
     loop = asyncio.get_running_loop()
     stop = asyncio.Event()
     for signal_name in (signal.SIGINT, signal.SIGTERM):
-        try:
+        with suppress(NotImplementedError):
             loop.add_signal_handler(signal_name, stop.set)
-        except NotImplementedError:
-            pass
     serving = asyncio.create_task(server.serve_forever())
     await stop.wait()
     serving.cancel()
-    try:
+    with suppress(asyncio.CancelledError):
         await serving
-    except asyncio.CancelledError:
-        pass
     await server.close(close_database=True)
 
 

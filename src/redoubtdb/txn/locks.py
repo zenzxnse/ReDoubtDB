@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import threading
 import time
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from redoubtdb.errors import DeadlockDetected, LockTimeout
 
 
-class LockMode(str, Enum):
+class LockMode(StrEnum):
     SHARED = "S"
     INTENT_EXCLUSIVE = "IX"
     EXCLUSIVE = "X"

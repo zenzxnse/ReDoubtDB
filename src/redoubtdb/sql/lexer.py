@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 from redoubtdb.errors import SQLSyntaxError
 
 
-class TokenKind(str, Enum):
+class TokenKind(StrEnum):
     IDENTIFIER = "IDENTIFIER"
     QUOTED_IDENTIFIER = "QUOTED_IDENTIFIER"
     NUMBER = "NUMBER"

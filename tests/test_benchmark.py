@@ -26,9 +26,11 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_non_positive_values_are_rejected(self) -> None:
         for configuration in [(0, 10, 5), (10, 0, 5), (10, 5, 0), (-1, 5, 5)]:
-            with self.subTest(configuration=configuration):
-                with self.assertRaisesRegex(ValueError, "must be positive"):
-                    validate_configuration(*configuration)
+            with (
+                self.subTest(configuration=configuration),
+                self.assertRaisesRegex(ValueError, "must be positive"),
+            ):
+                validate_configuration(*configuration)
 
     def test_negative_warmup_is_rejected(self) -> None:
         with self.assertRaisesRegex(ValueError, "warmup lookups"):

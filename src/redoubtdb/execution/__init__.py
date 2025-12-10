@@ -1,5 +1,5 @@
 """Physical execution operators."""
 
-from redoubtdb.execution.executor import Executor, ExecutionResult
+from redoubtdb.execution.executor import ExecutionResult, Executor
 
 __all__ = ["Executor", "ExecutionResult"]

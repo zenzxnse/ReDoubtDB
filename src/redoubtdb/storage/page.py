@@ -14,7 +14,6 @@ from pathlib import Path
 from redoubtdb.errors import CorruptionError, StorageError
 from redoubtdb.util import fsync_directory, stable_json_bytes
 
-
 PAGE_SIZE = 4096
 PAGE_MAGIC = b"RDPG"
 PAGE_HEADER = struct.Struct(">4sQBII")

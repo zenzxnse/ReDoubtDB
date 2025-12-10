@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from redoubtdb.errors import CatalogError, ConstraintViolation
 from redoubtdb.util import atomic_write_json, read_json
 
 
-class DataType(str, Enum):
+class DataType(StrEnum):
     INTEGER = "INTEGER"
     TEXT = "TEXT"
     BOOLEAN = "BOOLEAN"
@@ -177,11 +178,14 @@ class TableSchema:
                 raise ConstraintViolation(
                     f"column {self.name}.{column.name} expects {column.data_type.value}"
                 )
-            if column.data_type is DataType.INTEGER and value is not None:
-                if not -(2**63) <= value < 2**63:
-                    raise ConstraintViolation(
-                        f"column {self.name}.{column.name} is outside signed 64-bit range"
-                    )
+            if (
+                column.data_type is DataType.INTEGER
+                and value is not None
+                and not -(2**63) <= value < 2**63
+            ):
+                raise ConstraintViolation(
+                    f"column {self.name}.{column.name} is outside signed 64-bit range"
+                )
             validated[column.name] = value
         return validated
 

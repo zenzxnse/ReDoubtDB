@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import socket
 import threading
-from typing import Any, Sequence
+from collections.abc import Sequence
+from contextlib import suppress
+from typing import Any
 
 from redoubtdb.database import QueryResult
 from redoubtdb.errors import RedoubtError
@@ -86,10 +88,8 @@ class Client:
     def close(self) -> None:
         with self._lock:
             if self._connection is not None:
-                try:
+                with suppress(OSError):
                     self._connection.shutdown(socket.SHUT_RDWR)
-                except OSError:
-                    pass
                 self._connection.close()
                 self._connection = None
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import NoReturn
 
 from redoubtdb.errors import SQLSyntaxError
 from redoubtdb.sql.ast import (
@@ -37,7 +38,6 @@ from redoubtdb.sql.ast import (
     Update,
 )
 from redoubtdb.sql.lexer import Token, TokenKind, lex
-
 
 RESERVED = {
     "ANALYZE",
@@ -132,7 +132,7 @@ class Parser:
         if not self._match(value):
             self._error(f"expected {value!r}")
 
-    def _error(self, message: str) -> None:
+    def _error(self, message: str) -> NoReturn:
         token = self.current
         found = "end of input" if token.kind is TokenKind.EOF else repr(token.value)
         raise SQLSyntaxError(f"{message}, found {found} at {token.location()}")
@@ -322,9 +322,7 @@ class Parser:
     def _select_item(self) -> SelectItem:
         expression = self._expression()
         alias = None
-        if self._match_keyword("AS"):
-            alias = self._identifier()
-        elif (
+        if self._match_keyword("AS") or (
             self.current.kind in {TokenKind.IDENTIFIER, TokenKind.QUOTED_IDENTIFIER}
             and self.current.value.upper() not in RESERVED
         ):
@@ -334,9 +332,7 @@ class Parser:
     def _table_ref(self) -> TableRef:
         name = self._identifier()
         alias = None
-        if self._match_keyword("AS"):
-            alias = self._identifier()
-        elif (
+        if self._match_keyword("AS") or (
             self.current.kind in {TokenKind.IDENTIFIER, TokenKind.QUOTED_IDENTIFIER}
             and self.current.value.upper() not in RESERVED
         ):

@@ -10,7 +10,6 @@ from typing import Any
 
 from redoubtdb.errors import ProtocolError
 
-
 PROTOCOL_VERSION = 1
 MAX_FRAME_SIZE = 8 * 1024 * 1024
 FRAME_HEADER = struct.Struct(">I")

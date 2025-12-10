@@ -7,20 +7,20 @@ import os
 import struct
 import threading
 import zlib
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
-from typing import Any, Iterable, Iterator
+from typing import Any
 
 from redoubtdb.errors import CorruptionError, StorageError
 from redoubtdb.util import fsync_directory, stable_json_bytes
-
 
 WAL_HEADER = struct.Struct(">II")
 MAX_WAL_RECORD = 16 * 1024 * 1024
 
 
-class WALRecordType(str, Enum):
+class WALRecordType(StrEnum):
     BEGIN = "BEGIN"
     WRITE = "WRITE"
     COMMIT = "COMMIT"

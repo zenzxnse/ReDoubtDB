@@ -12,13 +12,14 @@ import struct
 import tempfile
 import threading
 import zlib
+from collections.abc import Iterable, Iterator
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Iterator
+from typing import Any
 
 from redoubtdb.errors import CorruptionError, StorageError
 from redoubtdb.util import atomic_write_json, fsync_directory, read_json
-
 
 SST_MAGIC = b"RDSST01\x00"
 SST_HEADER = struct.Struct(">8sQ")
@@ -60,7 +61,7 @@ class BloomFilter:
             for position in self._positions(key)
         )
 
-    def to_dict(self) -> dict[str, object]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "bit_count": self.bit_count,
             "hash_count": self.hash_count,
@@ -68,7 +69,7 @@ class BloomFilter:
         }
 
     @classmethod
-    def from_dict(cls, value: dict[str, object]) -> BloomFilter:
+    def from_dict(cls, value: dict[str, Any]) -> BloomFilter:
         try:
             bits = base64.b64decode(str(value["bits"]), validate=True)
             return cls(int(value["bit_count"]), int(value["hash_count"]), bits)
@@ -86,7 +87,7 @@ class SSTableDescriptor:
     maximum: bytes
     bloom: BloomFilter
 
-    def to_dict(self) -> dict[str, object]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "generation": self.generation,
             "level": self.level,
@@ -98,7 +99,7 @@ class SSTableDescriptor:
         }
 
     @classmethod
-    def from_dict(cls, value: dict[str, object]) -> SSTableDescriptor:
+    def from_dict(cls, value: dict[str, Any]) -> SSTableDescriptor:
         try:
             return cls(
                 generation=int(value["generation"]),
@@ -462,10 +463,8 @@ class LSMTree:
             self._persist_manifest()
             for table in selected:
                 table.close()
-                try:
+                with suppress(FileNotFoundError):
                     table.path.unlink()
-                except FileNotFoundError:
-                    pass
             fsync_directory(self.directory)
 
     def metrics(self) -> dict[str, int]:

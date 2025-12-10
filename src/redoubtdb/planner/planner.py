@@ -43,7 +43,6 @@ from redoubtdb.sql.ast import (
     expression_name,
 )
 
-
 INVERTED_OPERATOR = {"<": ">", "<=": ">=", ">": "<", ">=": "<=", "=": "="}
 AGGREGATE_FUNCTIONS = {"avg", "count", "max", "min", "sum"}
 SCALAR_FUNCTIONS = {"abs", "coalesce", "length", "lower", "upper"}
@@ -287,9 +286,10 @@ class Planner:
             if index is None:
                 continue
             index_cost = math.log2(max(base_rows, 2.0)) + estimated_rows * 2.5
-            if not table.stats.analyzed_at or index_cost < sequential_cost:
-                if best is None or index_cost < best[3]:
-                    best = index, operator, value, index_cost
+            if (
+                not table.stats.analyzed_at or index_cost < sequential_cost
+            ) and (best is None or index_cost < best[3]):
+                best = index, operator, value, index_cost
         if best is not None:
             index, operator, value, cost = best
             return IndexScanPlan(

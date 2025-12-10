@@ -9,7 +9,6 @@ from typing import Any
 from redoubtdb.errors import StorageError
 from redoubtdb.util import stable_json_bytes
 
-
 MAX_TIMESTAMP = 2**64 - 1
 ROW_TAG = b"R"
 

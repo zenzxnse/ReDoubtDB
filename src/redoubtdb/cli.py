@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+
 from redoubtdb.client import Client, RemoteDatabaseError
 from redoubtdb.database import QueryResult
 
