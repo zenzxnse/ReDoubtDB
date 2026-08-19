@@ -30,6 +30,7 @@ redoubtdb-bench-compare = "redoubtdb.benchmark_compare:main"
 dev = [
   "build>=1.2",
   "coverage[toml]>=7.6",
+  "matplotlib>=3.9",
   "pyright>=1.1.390",
   "ruff>=0.8",
 ]

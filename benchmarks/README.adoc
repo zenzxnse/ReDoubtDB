@@ -14,6 +14,13 @@ Use an empty `--data-dir` on the same filesystem being compared. Run several tri
 
 `RESULTS.adoc` records one checked-in smoke baseline and links its raw JSON output.
 
+Render a presentation-friendly summary of any raw result file with Matplotlib:
+
+[source,shell]
+....
+python benchmarks/plot_results.py baseline.json benchmark-summary.png
+....
+
 == Comparing runs
 
 Only compare runs with identical workload configuration on the same hardware and Python version. The comparison command reports signed change and understands that higher throughput is desirable while lower latency is desirable:
