@@ -52,12 +52,34 @@ The SQL grammar is intentionally compact. There is one database per data directo
 
 Architecture decisions live in `docs/adr`. The broader component guide is in `docs/architecture.adoc`.
 
+== Performance baseline
+
+image::benchmarks/baseline-2026-08-18.png[RedoubtDB benchmark baseline chart]
+
+The checked-in 10,000-row smoke baseline records 19,853 sequential inserts per second, 0.512 ms median and 0.793 ms p99 unique secondary-index lookups, and 7.73 MiB/s committed-WAL recovery. These embedded-process measurements include the SQL and storage paths described in `benchmarks/RESULTS.adoc`; they are intended for regression detection, not direct comparison with production database servers.
+
+Raw results and methodology live in `benchmarks/`. Regenerate the chart after installing development dependencies:
+
+[source,shell]
+....
+python benchmarks/plot_results.py \
+  benchmarks/baseline-2026-08-18.json \
+  benchmarks/baseline-2026-08-18.png
+....
+
 == Verify
 
 [source,shell]
 ....
+pip install -e '.[dev]'
 python -m unittest discover -s tests -v
-python -m redoubtdb.benchmark --rows 10000 --output benchmark-results/latest.json
+coverage run -m unittest discover -s tests
+coverage report
+ruff check src tests benchmarks
+pyright
+python -m build
+python -m redoubtdb.benchmark --rows 10000 --lookups 1000 \
+  --output benchmark-results/latest.json
 ....
 
-Benchmark output includes host and Python metadata. Numbers are generated, not copied into this README.
+The suite currently contains 69 tests and enforces 80% branch coverage. CI runs tests on Python 3.11, 3.12, and 3.13, then checks formatting, types, and package construction. Benchmark output includes workload, host, Python, and seed metadata.
